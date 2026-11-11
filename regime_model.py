@@ -30,6 +30,8 @@ model.fit(X_train)
 # Decode historical training states
 train["Regime"] = model.predict(X_train)
 
+train.to_csv("train_regimes.csv")
+
 # Inspect results
 print("Converged:", model.monitor_.converged)
 print("\nRegime statistics:")
@@ -42,7 +44,13 @@ print(
 print("\nTransition probabilities:")
 print(model.transmat_.round(3))
 
+print("\nInitial state probabilities:")
+print(model.startprob_.round(3))
+
+
+print("\nGaussian distributions")
+print(model.means_.shape)
+print(model.covars_.shape)
+
 print("\nTraining observations:", len(train))
 print("Testing observations:", len(test))
-
-train.to_csv("train_regimes.csv")
