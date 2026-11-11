@@ -44,3 +44,5 @@ print(model.transmat_.round(3))
 
 print("\nTraining observations:", len(train))
 print("Testing observations:", len(test))
+
+train.to_csv("train_regimes.csv")
