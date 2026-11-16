@@ -28,15 +28,18 @@ model = GaussianHMM(
 
 model.fit(X_train)
 
-# Calculate observation likelihood for Regime 0
+# Calculate observation likelihood for all regimes
+likelihoods = []
 observation = X_test[0]
-likelihood = multivariate_normal.pdf(
-    observation,
-    mean=model.means_[0],
-    cov=model.covars_[0]
-)
 
-print("Regime 0 likelihood:", likelihood)
+for i in range(model.n_components):
+    likelihood = multivariate_normal.pdf(
+        observation,
+        mean=model.means_[i],
+        cov=model.covars_[i]
+    )
+    likelihoods.append(likelihood)
+    print(f"Regime {i} likelihood:", likelihood)
 
 # Decode historical training states
 train["Regime"] = model.predict(X_train)
