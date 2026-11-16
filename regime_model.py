@@ -2,6 +2,7 @@
 import pandas as pd
 from hmmlearn.hmm import GaussianHMM
 from sklearn.preprocessing import StandardScaler
+from scipy.stats import multivariate_normal
 
 # Load data
 df = pd.read_csv("spy_data.csv", index_col=0, parse_dates=True)
@@ -26,6 +27,16 @@ model = GaussianHMM(
 )
 
 model.fit(X_train)
+
+# Calculate observation likelihood for Regime 0
+observation = X_test[0]
+likelihood = multivariate_normal.pdf(
+    observation,
+    mean=model.means_[0],
+    cov=model.covars_[0]
+)
+
+print("Regime 0 likelihood:", likelihood)
 
 # Decode historical training states
 train["Regime"] = model.predict(X_train)
