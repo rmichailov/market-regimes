@@ -5,7 +5,7 @@ from sklearn.preprocessing import StandardScaler
 from scipy.stats import multivariate_normal
 import numpy as np
 
-def forward_filter(X, initial_probs):
+def forward_filter(model, X, initial_probs):
     filtered_probs = []
     prior_probs = initial_probs.copy()
     for observation in X:
@@ -32,6 +32,8 @@ def forward_filter(X, initial_probs):
         prior_probs = posterior_probs @ model.transmat_
 
     return filtered_probs
+
+
 # Load data
 df = pd.read_csv("spy_data.csv", index_col=0, parse_dates=True)
 
@@ -61,45 +63,16 @@ train["Regime"] = model.predict(X_train)
 
 train.to_csv("train_regimes.csv")
 
-last_regime = train["Regime"].iloc[-1]
+train_filtered_probs = forward_filter(model, X_train, model.startprob_)
 
-# Assume final training regime is known
-last_probs = np.zeros(model.n_components)
-last_probs[last_regime] = 1.0
+test_initial_probs = train_filtered_probs[-1] @ model.transmat_
+test_filtered_probs = forward_filter(model, X_test, test_initial_probs)
 
-# Predict next day's regime probabilities
-prior_probs = last_probs @ model.transmat_
+print("Training filtered observations:", len(train_filtered_probs))
+print("Testing filtered observations:", len(test_filtered_probs))
 
-print("Previous regime probabilities: ", prior_probs)
-
-# Calculate observation likelihood for all regimes
-filtered_probs = []
-for observation in X_test:
-    likelihoods = []
-
-    for i in range(model.n_components):
-        likelihood = multivariate_normal.pdf(
-            observation,
-            mean=model.means_[i],
-            cov=model.covars_[i]
-        )
-        likelihoods.append(likelihood)
-
-    # How well today's data fits each regime
-    likelihoods_np = np.array(likelihoods)
-    unnormalized_posterior = prior_probs * likelihoods_np
-
-    total_unnormalized_posterior = np.sum(unnormalized_posterior)
-
-    # Posterior probability: Updated probabilities after seeing today's data
-    posterior_probs = unnormalized_posterior / total_unnormalized_posterior
-    # print(f"Posterior regime probabilities:: {posterior_probs}")
-
-    filtered_probs.append(posterior_probs)
-    prior_probs = posterior_probs @ model.transmat_
-
-print("Filtered observations:", len(filtered_probs))
-print("Final regime probabilities:", filtered_probs[-1])
+print("Final training probabilities:", train_filtered_probs[-1])
+print("Final testing probabilities:", test_filtered_probs[-1])
 
 # Inspect results
 print("Converged:", model.monitor_.converged)
