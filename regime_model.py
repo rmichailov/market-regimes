@@ -5,6 +5,33 @@ from sklearn.preprocessing import StandardScaler
 from scipy.stats import multivariate_normal
 import numpy as np
 
+def forward_filter(X, initial_probs):
+    filtered_probs = []
+    prior_probs = initial_probs.copy()
+    for observation in X:
+        likelihoods = []
+
+        for i in range(model.n_components):
+            likelihood = multivariate_normal.pdf(
+                observation,
+                mean=model.means_[i],
+                cov=model.covars_[i]
+            )
+            likelihoods.append(likelihood)
+
+        # How well today's data fits each regime
+        likelihoods_np = np.array(likelihoods)
+        unnormalized_posterior = prior_probs * likelihoods_np
+
+        total_unnormalized_posterior = np.sum(unnormalized_posterior)
+
+        # Posterior probability: Updated probabilities after seeing today's data
+        posterior_probs = unnormalized_posterior / total_unnormalized_posterior
+
+        filtered_probs.append(posterior_probs)
+        prior_probs = posterior_probs @ model.transmat_
+
+    return filtered_probs
 # Load data
 df = pd.read_csv("spy_data.csv", index_col=0, parse_dates=True)
 
@@ -66,7 +93,7 @@ for observation in X_test:
 
     # Posterior probability: Updated probabilities after seeing today's data
     posterior_probs = unnormalized_posterior / total_unnormalized_posterior
-    print(f"Posterior regime probabilities:: {posterior_probs}")
+    # print(f"Posterior regime probabilities:: {posterior_probs}")
 
     filtered_probs.append(posterior_probs)
     prior_probs = posterior_probs @ model.transmat_
