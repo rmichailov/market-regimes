@@ -3,6 +3,7 @@ import pandas as pd
 from hmmlearn.hmm import GaussianHMM
 from sklearn.preprocessing import StandardScaler
 from scipy.stats import multivariate_normal
+import numpy as np
 
 # Load data
 df = pd.read_csv("spy_data.csv", index_col=0, parse_dates=True)
@@ -28,9 +29,15 @@ model = GaussianHMM(
 
 model.fit(X_train)
 
+# Decode historical training states
+train["Regime"] = model.predict(X_train)
+
+train.to_csv("train_regimes.csv")
+
 # Calculate observation likelihood for all regimes
 likelihoods = []
 observation = X_test[0]
+total_likelihood = 0
 
 for i in range(model.n_components):
     likelihood = multivariate_normal.pdf(
@@ -40,11 +47,26 @@ for i in range(model.n_components):
     )
     likelihoods.append(likelihood)
     print(f"Regime {i} likelihood:", likelihood)
+    total_likelihood += likelihood
 
-# Decode historical training states
-train["Regime"] = model.predict(X_train)
+print()
 
-train.to_csv("train_regimes.csv")
+for i, l in enumerate(likelihoods):
+    print(f"Regime {i} normalized likelihood: {l / total_likelihood}")
+
+print()
+
+last_regime = train["Regime"].iloc[-1]
+
+# Assume final training regime is known
+last_probs = np.zeros(model.n_components)
+last_probs[last_regime] = 1.0
+
+# Predict next day's regime probabilities
+prior_probs = last_probs @ model.transmat_
+
+print("Previous regime probabilities: ", prior_probs)
+
 
 # Inspect results
 print("Converged:", model.monitor_.converged)
