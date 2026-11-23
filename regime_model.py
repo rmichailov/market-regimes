@@ -67,6 +67,17 @@ prior_probs = last_probs @ model.transmat_
 
 print("Previous regime probabilities: ", prior_probs)
 
+# How well today's data fits each regime
+likelihoods_np = np.array(likelihoods)
+unnormalized_posterior = prior_probs * likelihoods_np
+
+total_unnormalized_posterior = np.sum(unnormalized_posterior)
+
+# Posterior probability: Updated probabilities after seeing today's data
+posterior_probs = unnormalized_posterior / total_unnormalized_posterior
+print(f"Posterior regime probabilities:: {posterior_probs}")
+
+
 
 # Inspect results
 print("Converged:", model.monitor_.converged)
