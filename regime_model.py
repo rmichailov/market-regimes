@@ -68,9 +68,17 @@ train_filtered_probs = forward_filter(model, X_train, model.startprob_)
 test_initial_probs = train_filtered_probs[-1] @ model.transmat_
 test_filtered_probs = forward_filter(model, X_test, test_initial_probs)
 
+test_filtered_probs_np = np.array(test_filtered_probs)
+test["Regime"] = np.argmax(test_filtered_probs_np, axis=1)
+
+test.to_csv("test_regimes.csv")
+
+print(test["Regime"].value_counts())
+print(test["Regime"].value_counts(normalize=True))
+print()
 print("Training filtered observations:", len(train_filtered_probs))
 print("Testing filtered observations:", len(test_filtered_probs))
-
+print()
 print("Final training probabilities:", train_filtered_probs[-1])
 print("Final testing probabilities:", test_filtered_probs[-1])
 
