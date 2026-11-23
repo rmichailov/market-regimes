@@ -1,16 +1,16 @@
 import pandas as pd
 import matplotlib.pyplot as plt
 
-df = pd.read_csv("train_regimes.csv", index_col=0, parse_dates=True)
+df = pd.read_csv("test_regimes.csv", index_col=0, parse_dates=True)
 
-fig, ax = plt.subplots(figsize=(12, 6), sharex=True)
+fig, ax = plt.subplots(figsize=(12, 6))
 
 
 ax.scatter(df.index, df["Close"], c=df["Regime"], cmap="viridis", s=5)
 
-ax.set_title("SPY Market Regimes (2005–2020)")
+ax.set_title("SPY Market Regimes (2021–2025)")
 
-ax.set_xlabel("Date (2005-2020)")
+ax.set_xlabel("Date (2021-2025)")
 ax.set_ylabel("SPY Adjusted Close Price ($)")
 
 # Market regimes Coloring:
