@@ -71,6 +71,10 @@ test_filtered_probs = forward_filter(model, X_test, test_initial_probs)
 test_filtered_probs_np = np.array(test_filtered_probs)
 test["Regime"] = np.argmax(test_filtered_probs_np, axis=1)
 
+test["Prob_Regime_0"] = test_filtered_probs_np[:, 0]
+test["Prob_Regime_1"] = test_filtered_probs_np[:, 1]
+test["Prob_Regime_2"] = test_filtered_probs_np[:, 2]
+
 test.to_csv("test_regimes.csv")
 
 print(test["Regime"].value_counts())
