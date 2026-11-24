@@ -58,6 +58,10 @@ model = GaussianHMM(
 
 model.fit(X_train)
 
+# Transition matrix learned by HMM when after
+# model.fit(X_train) is called
+np.save("transition_matrix.npy", model.transmat_)
+
 # Decode historical training states
 train["Regime"] = model.predict(X_train)
 
