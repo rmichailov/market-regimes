@@ -57,7 +57,7 @@ df["Applied_SPY_Weight"] = df["Target_SPY_Weight"].shift(1)
 print(df[["Target_SPY_Weight", "Applied_SPY_Weight"]].head())
 
 df["Simple_Return"] = np.expm1(df["Log_Return"])
-df["Strategy_Return"] = df["Simple_Return"]
+df["Strategy_Return"] = df["Simple_Return"] * df["Applied_SPY_Weight"]
 
 print(train.columns.to_list())
 print(train.head())
