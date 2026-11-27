@@ -31,9 +31,33 @@ regime_stats = train.groupby("Regime")["Simple_Return"].agg(["mean", "var"])
 print("Regime stats: ", regime_stats)
 print()
 
+expected_returns = forecast_probs @ regime_stats["mean"].to_numpy()
 first_expected_return = regime_stats["mean"].to_numpy() @ forecast_probs[0]
-print("First expected return: ", first_expected_return)
-print()
+print("Expected returns shape: ", expected_returns.shape)
+print(np.isclose(expected_returns[0], first_expected_return))
+
+regime_stats_mean = regime_stats["mean"].to_numpy()
+regime_stats_var = regime_stats["var"].to_numpy()
+
+squared_mean_difference = (regime_stats_mean - expected_returns[:, None]) ** 2
+expected_variance = forecast_probs * (regime_stats_var + squared_mean_difference)
+expected_variances = expected_variance.sum(axis=1)
+print("Expected variance shape: ", expected_variances.shape)
+print("First expected variance: ", expected_variances[0])
+
+risk_aversion = 30
+raw_spy_weights = expected_returns/(risk_aversion * expected_variances)
+spy_weights = np.clip(raw_spy_weights, 0, 1)
+print("spy_weights shape: ", spy_weights.shape)
+print("Minimum SPY weight:", spy_weights.min())
+print("Maximum SPY weight:", spy_weights.max())
+
+df["Target_SPY_Weight"] = spy_weights
+df["Applied_SPY_Weight"] = df["Target_SPY_Weight"].shift(1)
+print(df[["Target_SPY_Weight", "Applied_SPY_Weight"]].head())
+
+df["Simple_Return"] = np.expm1(df["Log_Return"])
+df["Strategy_Return"] = df["Simple_Return"]
 
 print(train.columns.to_list())
 print(train.head())
