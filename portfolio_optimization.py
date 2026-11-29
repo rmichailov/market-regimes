@@ -59,6 +59,16 @@ print(df[["Target_SPY_Weight", "Applied_SPY_Weight"]].head())
 df["Simple_Return"] = np.expm1(df["Log_Return"])
 df["Strategy_Return"] = df["Simple_Return"] * df["Applied_SPY_Weight"]
 
+evaluation_returns = df[["Simple_Return", "Strategy_Return"]].dropna()
+equity_curves = (1 + evaluation_returns).cumprod()
+total_returns = equity_curves.iloc[-1] - 1
+print("Print each total return: ", total_returns.map("{:.2%}".format))
+
+peaks = equity_curves.cummax().clip(lower=1.0)
+drawdowns = equity_curves/peaks - 1
+worst_drawdown = drawdowns.min()
+print("Worst drawdown: ", worst_drawdown.map("{:.2%}".format))
+
 print(train.columns.to_list())
 print(train.head())
 
