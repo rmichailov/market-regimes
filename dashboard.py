@@ -8,8 +8,14 @@ import sys
 st.title("Portfolio Dashboard")
 
 # Rebuild the dashboard's input files before loading them on a refresh.
-if st.button("Refresh market data"):
-    project_dir = Path(__file__).resolve().parent
+# if st.button("Refresh market data"):
+#     project_dir = Path(__file__).resolve().parent
+project_dir = Path(__file__).resolve().parent
+weights_path = project_dir / "spy_weights.csv"
+regimes_path = project_dir / "test_regimes.csv"
+
+refresh_requested = st.button("Refresh market data")
+if refresh_requested or not weights_path.is_file() or not regimes_path.is_file():
 
     with st.spinner("Downloading SPY data and recalculating signals..."):
         # Run each step in order with the same Python interpreter as Streamlit.
