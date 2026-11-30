@@ -81,6 +81,19 @@ print("Annualized Sharpe ratios")
 print(annualized_sharpe.round(3))
 
 
+performance_metrics = pd.DataFrame({
+    "Total_Return": total_returns,
+    "Max_Drawdown": worst_drawdown,
+    "Annualized_Sharpe": annualized_sharpe,
+})
+print("Performance metrics")
+print(performance_metrics)
+print()
+
+equity_curves.to_csv("equity_curves.csv")
+df[["Target_SPY_Weight", "Applied_SPY_Weight"]].to_csv("spy_weights.csv")
+performance_metrics.to_csv("performance_metrics.csv", index_label="Portfolio")
+
 print(train.columns.to_list())
 print(train.head())
 
