@@ -18,6 +18,9 @@ spy_card, cash_card = st.columns(2)
 spy_card.metric("Next-session SPY target", f"{target_spy_weight:.2%}")
 cash_card.metric("Next-session cash target", f"{target_cash_weight:.2%}")
 
+expected_spy_return = spy_weights.loc[signal_date, "Expected_SPY_Return"]
+st.write(f"Model’s expected SPY return next session: {expected_spy_return:+.4%}")
+
 st.caption(f"Based on data through {signal_date:%B %d, %Y}.")
 
 
