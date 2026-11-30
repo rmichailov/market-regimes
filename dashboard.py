@@ -103,6 +103,7 @@ performance_metrics = pd.DataFrame({
     "Annualized_Sharpe": (
         evaluation_returns.mean() / evaluation_returns.std() * (252 ** 0.5)
     ),
+    "Annualized_Volatility": evaluation_returns.std() * (252 ** 0.5),
 }).rename_axis("Portfolio").reset_index()
 
 performance_metrics["Portfolio"] = performance_metrics["Portfolio"].replace(
@@ -114,6 +115,9 @@ display_metrics["Total_Return"] = display_metrics["Total_Return"].map("{:.2%}".f
 display_metrics["Max_Drawdown"] = display_metrics["Max_Drawdown"].map("{:.2%}".format)
 display_metrics["Annualized_Sharpe"] = (
     display_metrics["Annualized_Sharpe"].map("{:.3f}".format)
+)
+display_metrics["Annualized_Volatility"] = (
+    display_metrics["Annualized_Volatility"].map("{:.2%}".format)
 )
 
 st.dataframe(display_metrics)
@@ -142,10 +146,14 @@ st.line_chart(
 )
 
 st.subheader("Strategy Allocation to SPY")
+allocation_chart = pd.DataFrame({
+    "Regime-Based Strategy": slider_applied_weights,
+    "Volatility Target (10%)": volatility_applied_weights,
+}).loc[evaluation_returns.index] * 100
 
 # Plot the weight used to calculate each day's strategy return as a percentage.
 st.line_chart(
-    slider_target_weights.shift(1) * 100,
+    allocation_chart,
     x_label="Trading Date",
     y_label="SPY Allocation (%)"
 )
