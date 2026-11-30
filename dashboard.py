@@ -6,10 +6,13 @@ import sys
 
 
 st.title("Portfolio Dashboard")
+
+# Rebuild the dashboard's input files before loading them on a refresh.
 if st.button("Refresh market data"):
     project_dir = Path(__file__).resolve().parent
 
     with st.spinner("Downloading SPY data and recalculating signals..."):
+        # Run each step in order with the same Python interpreter as Streamlit.
         for script in ("data.py", "regime_model.py", "portfolio_optimization.py"):
             try:
                 subprocess.run(
@@ -23,42 +26,55 @@ if st.button("Refresh market data"):
 
     st.success("Market data and signals refreshed.")
 
+# Each row contains that day's realized return and forecasts for the next session.
 spy_weights = pd.read_csv(
     "spy_weights.csv", index_col="Date", parse_dates=["Date"]
 )
 
+# Recalculate the SPY targets from saved forecasts as risk aversion changes.
+# Clip the targets to keep the allocation between 0% and 100% SPY.
 risk_aversion = st.slider("Risk aversion", min_value=1, max_value=100, value=30)
 slider_target_weights = (
     spy_weights["Expected_SPY_Return"]
     / (risk_aversion * spy_weights["Expected_SPY_Variance"])
 ).clip(lower=0, upper=1)
+# Apply each target to the following session's return. Cash earns zero.
 slider_applied_weights = slider_target_weights.shift(1)
 slider_strategy_returns = slider_applied_weights * spy_weights["Simple_Return"]
 
+# Divide the 10% annualized volatility target by SPY's trailing annualized
+# volatility estimate and cap exposure at 100%.
 volatility_target_weights = (0.1/(spy_weights["Volatility"] * (252 ** 0.5))).clip(
     lower=0, upper=1
 )
 
+# Apply the volatility-based target with the same one-session lag.
 volatility_applied_weights = volatility_target_weights.shift(1)
 volatility_strategy_returns = (
     volatility_applied_weights * spy_weights["Simple_Return"]
 )
 
+# Use the same trading dates for every portfolio in the comparison.
 evaluation_returns = pd.DataFrame({
     "Simple_Return": spy_weights["Simple_Return"],
     "Strategy_Return": slider_strategy_returns,
     "Volatility_Only_Return" : volatility_strategy_returns
 }).dropna()
 
+# Match the constant-weight benchmark to the regime strategy's average
+# applied SPY exposure over the evaluation dates.
 average_spy_weight = slider_applied_weights.loc[evaluation_returns.index].mean()
 
 evaluation_returns["Constant_Weight_Return"] = (
     evaluation_returns["Simple_Return"] * average_spy_weight
 )
+# Compound each portfolio's daily returns from an initial value of $1.
 equity_curves = (1 + evaluation_returns).cumprod()
 
 st.subheader("Latest Signal")
 
+# Use the latest observation to show the next-session target at the selected
+# risk aversion. The share outside SPY is held in cash.
 signal_date = spy_weights.index.max()
 target_spy_weight = slider_target_weights.loc[signal_date]
 target_cash_weight = 1 - target_spy_weight
@@ -73,6 +89,7 @@ st.write(f"Model’s expected SPY return next session: {expected_spy_return:+.4%
 st.subheader("Next Session Regime Probabilities")
 regime_0, regime_1, regime_2 = st.columns(3)
 
+# Read the next-session probabilities generated from the latest observation.
 moderate_prob = spy_weights.loc[signal_date, "Forecast_Prob_Regime_0"]
 bullish_prob = spy_weights.loc[signal_date, "Forecast_Prob_Regime_1"]
 bearish_prob = spy_weights.loc[signal_date, "Forecast_Prob_Regime_2"]
@@ -86,7 +103,7 @@ st.caption(f"Based on data through {signal_date:%B %d, %Y}.")
 
 
 st.subheader("Backtest Performance")
-# Use the same portfolio names in the metrics table and growth chart.
+# Share portfolio labels between the performance table and growth chart.
 portfolio_labels = {
     "Simple_Return": "SPY Buy and Hold",
     "Strategy_Return": "Regime-Based Strategy",
@@ -94,9 +111,12 @@ portfolio_labels = {
     "Volatility_Only_Return": "Volatility Target (10%)",
 }
 
+# Include the starting $1 as a possible peak so first-day losses count.
 running_peaks = equity_curves.cummax().clip(lower=1.0)
 drawdowns = equity_curves / running_peaks - 1
 
+# Calculate one row per portfolio. Use 252 trading days for annualization
+# and assume a zero risk-free rate for the Sharpe ratio.
 performance_metrics = pd.DataFrame({
     "Total_Return": equity_curves.iloc[-1] - 1,
     "Max_Drawdown": drawdowns.min(),
@@ -135,10 +155,9 @@ st.caption(
 )
 
 st.subheader("Portfolio Growth")
-# Use trading dates as the index for the chart's x-axis.
 chart_curves = equity_curves.rename(columns=portfolio_labels)
 
-# Compare how $1 invested at the start of the backtest grew in each portfolio.
+# Compare the compounded value of each portfolio over the same trading dates.
 st.line_chart(
     chart_curves,
     x_label="Trading date",
@@ -146,12 +165,12 @@ st.line_chart(
 )
 
 st.subheader("Strategy Allocation to SPY")
+# Compare the two strategies' applied SPY weights on the backtest dates.
 allocation_chart = pd.DataFrame({
     "Regime-Based Strategy": slider_applied_weights,
     "Volatility Target (10%)": volatility_applied_weights,
 }).loc[evaluation_returns.index] * 100
 
-# Plot the weight used to calculate each day's strategy return as a percentage.
 st.line_chart(
     allocation_chart,
     x_label="Trading Date",
@@ -159,11 +178,12 @@ st.line_chart(
 )
 
 st.subheader("Market Regime Probabilities")
+# Load historical probabilities filtered through each session's observation.
 test_regimes = pd.read_csv(
     "test_regimes.csv", index_col="Date", parse_dates=["Date"]
 )
 
-# Give the filtered regime probabilities readable labels for the controls and chart.
+# Use readable regime names in the checkboxes and chart legend.
 chart_test_regimes = test_regimes.rename(columns={
     "Prob_Regime_0": "Moderate",
     "Prob_Regime_1": "Bullish / Low Volatility",
@@ -173,7 +193,7 @@ chart_test_regimes = test_regimes.rename(columns={
 regime_labels = ["Moderate", "Bullish / Low Volatility", "Bearish / High Volatility"]
 selected_regimes = []
 
-# Limit the slider to the available dates and show the full period by default.
+# Bound the date slider by the available observations and default to the full range.
 first_date = test_regimes.index.min().date()
 last_date = test_regimes.index.max().date()
 
@@ -184,20 +204,20 @@ regime_date_range = st.slider(
     max_value=last_date,
 )
 
-# Start with all regimes checked and collect the ones selected for display.
+# Collect the regimes selected for display. All three start checked.
 for label in regime_labels:
     if st.checkbox(label, value=True):
         selected_regimes.append(label)
 
 if selected_regimes:
     start_date, end_date = regime_date_range
-    # Convert the slider dates to timestamps to match the trading-date index.
+    # Convert the selected dates to timestamps and slice through both endpoints.
     visible_regimes = chart_test_regimes.loc[
         pd.Timestamp(start_date):pd.Timestamp(end_date), selected_regimes
     ]
     if visible_regimes.empty:
         st.caption("No trading days in selected data range")
-    # A single trading day has no line segment, so show its values in a table.
+    # Show a table when there is only one observation per regime.
     elif len(visible_regimes) == 1:
         st.dataframe(visible_regimes.style.format("{:.2%}"))
     else:
