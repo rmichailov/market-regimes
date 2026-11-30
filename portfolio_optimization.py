@@ -39,6 +39,9 @@ print()
 # Weight the regime means by each day's forecast probabilities.
 expected_returns = forecast_probs @ regime_stats["mean"].to_numpy()
 df["Expected_SPY_Return"] = expected_returns
+df["Forecast_Prob_Regime_0"] = forecast_probs[:, 0]
+df["Forecast_Prob_Regime_1"] = forecast_probs[:, 1]
+df["Forecast_Prob_Regime_2"] = forecast_probs[:, 2]
 
 # Check the vectorized calculation against a single forecast.
 first_expected_return = regime_stats["mean"].to_numpy() @ forecast_probs[0]
@@ -124,7 +127,7 @@ print()
 # and summary metrics for the dashboard.
 equity_curves.to_csv("equity_curves.csv")
 df[
-    ["Target_SPY_Weight", "Applied_SPY_Weight", "Expected_SPY_Return"]
+    ["Target_SPY_Weight", "Applied_SPY_Weight", "Expected_SPY_Return", "Forecast_Prob_Regime_0", "Forecast_Prob_Regime_1", "Forecast_Prob_Regime_2"]
 ].to_csv("spy_weights.csv")
 performance_metrics.to_csv("performance_metrics.csv", index_label="Portfolio")
 

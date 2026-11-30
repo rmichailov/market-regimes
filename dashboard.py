@@ -21,6 +21,17 @@ cash_card.metric("Next-session cash target", f"{target_cash_weight:.2%}")
 expected_spy_return = spy_weights.loc[signal_date, "Expected_SPY_Return"]
 st.write(f"Model’s expected SPY return next session: {expected_spy_return:+.4%}")
 
+st.subheader("Next Session Regime Probabilities")
+regime_0, regime_1, regime_2 = st.columns(3)
+
+moderate_prob = spy_weights.loc[signal_date, "Forecast_Prob_Regime_0"]
+bullish_prob = spy_weights.loc[signal_date, "Forecast_Prob_Regime_1"]
+bearish_prob = spy_weights.loc[signal_date, "Forecast_Prob_Regime_2"]
+
+regime_0.metric("Moderate", f"{moderate_prob:.2%}")
+regime_1.metric("Bullish / Low Volatility", f"{bullish_prob:.2%}")
+regime_2.metric("Bearish / High Volatility", f"{bearish_prob:.2%}")
+
 st.caption(f"Based on data through {signal_date:%B %d, %Y}.")
 
 
