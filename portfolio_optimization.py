@@ -57,6 +57,7 @@ regime_stats_var = regime_stats["var"].to_numpy()
 squared_mean_difference = (regime_stats_mean - expected_returns[:, None]) ** 2
 expected_variance = forecast_probs * (regime_stats_var + squared_mean_difference)
 expected_variances = expected_variance.sum(axis=1)
+df["Expected_SPY_Variance"] = expected_variances
 print("Expected variance shape: ", expected_variances.shape)
 print("First expected variance: ", expected_variances[0])
 
@@ -126,9 +127,10 @@ print()
 # Export the equity curves, allocation history, 
 # and summary metrics for the dashboard.
 equity_curves.to_csv("equity_curves.csv")
-df[
-    ["Target_SPY_Weight", "Applied_SPY_Weight", "Expected_SPY_Return", "Forecast_Prob_Regime_0", "Forecast_Prob_Regime_1", "Forecast_Prob_Regime_2"]
-].to_csv("spy_weights.csv")
+spy_weights_cols = ["Target_SPY_Weight", "Applied_SPY_Weight", "Expected_SPY_Return", 
+                      "Forecast_Prob_Regime_0", "Forecast_Prob_Regime_1", 
+                      "Forecast_Prob_Regime_2", "Expected_SPY_Variance", "Simple_Return"]
+df[spy_weights_cols].to_csv("spy_weights.csv")
 performance_metrics.to_csv("performance_metrics.csv", index_label="Portfolio")
 
 # Preview both datasets to check their columns and values.
