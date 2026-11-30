@@ -46,8 +46,18 @@ display_metrics["Annualized_Sharpe"] = (
 )
 
 st.dataframe(display_metrics)
-st.caption("The constant SPY allocation uses the strategy's average SPY weight over the backtest period. The remaining allocation is held in cash.")
-
+st.caption(
+    "**SPY Buy and Hold** — Invests 100% in SPY and holds it throughout the backtest."
+)
+st.caption(
+    "**Regime-Based Strategy** — Adjusts its SPY weight each session using the "
+    "model's forecast for that session. The rest stays in cash."
+)
+st.caption(
+    "**Constant SPY Allocation** — Rebalances daily to a fixed SPY weight equal "
+    "to the regime-based strategy's average SPY exposure over the full backtest. "
+    "The rest stays in cash. This is a retrospective benchmark."
+)
 
 st.subheader("Portfolio Growth")
 # Use trading dates as the index for the chart's x-axis.
