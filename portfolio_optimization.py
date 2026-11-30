@@ -60,6 +60,12 @@ df["Simple_Return"] = np.expm1(df["Log_Return"])
 df["Strategy_Return"] = df["Simple_Return"] * df["Applied_SPY_Weight"]
 
 evaluation_returns = df[["Simple_Return", "Strategy_Return"]].dropna()
+
+average_spy_weight = df.loc[evaluation_returns.index, "Applied_SPY_Weight"].mean()
+print(f"Average SPY weight: {average_spy_weight:.2%}")
+
+evaluation_returns["Constant_Weight_Return"] = evaluation_returns["Simple_Return"] * average_spy_weight
+
 equity_curves = (1 + evaluation_returns).cumprod()
 total_returns = equity_curves.iloc[-1] - 1
 print("Print each total return: ", total_returns.map("{:.2%}".format))
@@ -68,6 +74,12 @@ peaks = equity_curves.cummax().clip(lower=1.0)
 drawdowns = equity_curves/peaks - 1
 worst_drawdown = drawdowns.min()
 print("Worst drawdown: ", worst_drawdown.map("{:.2%}".format))
+
+# 252 trading days per year
+annualized_sharpe = evaluation_returns.mean()/evaluation_returns.std() * np.sqrt(252)
+print("Annualized Sharpe ratios")
+print(annualized_sharpe.round(3))
+
 
 print(train.columns.to_list())
 print(train.head())
