@@ -1,8 +1,27 @@
 import pandas as pd
 import streamlit as st
+from pathlib import Path
+import subprocess
+import sys
 
 
 st.title("Portfolio Dashboard")
+if st.button("Refresh market data"):
+    project_dir = Path(__file__).resolve().parent
+
+    with st.spinner("Downloading SPY data and recalculating signals..."):
+        for script in ("data.py", "regime_model.py", "portfolio_optimization.py"):
+            try:
+                subprocess.run(
+                    [sys.executable, script],
+                    cwd=project_dir,
+                    check=True,
+                )
+            except (subprocess.CalledProcessError, OSError):
+                st.error(f"Refresh failed while running {script}. Check the terminal for details.")
+                st.stop()
+
+    st.success("Market data and signals refreshed.")
 
 spy_weights = pd.read_csv(
     "spy_weights.csv", index_col="Date", parse_dates=["Date"]
