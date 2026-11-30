@@ -129,7 +129,9 @@ print()
 equity_curves.to_csv("equity_curves.csv")
 spy_weights_cols = ["Target_SPY_Weight", "Applied_SPY_Weight", "Expected_SPY_Return", 
                       "Forecast_Prob_Regime_0", "Forecast_Prob_Regime_1", 
-                      "Forecast_Prob_Regime_2", "Expected_SPY_Variance", "Simple_Return"]
+                      "Forecast_Prob_Regime_2", "Expected_SPY_Variance", "Simple_Return",
+                      "Volatility"
+                    ]
 df[spy_weights_cols].to_csv("spy_weights.csv")
 performance_metrics.to_csv("performance_metrics.csv", index_label="Portfolio")
 

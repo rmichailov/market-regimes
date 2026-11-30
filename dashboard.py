@@ -35,9 +35,19 @@ slider_target_weights = (
 slider_applied_weights = slider_target_weights.shift(1)
 slider_strategy_returns = slider_applied_weights * spy_weights["Simple_Return"]
 
+volatility_target_weights = (0.1/(spy_weights["Volatility"] * (252 ** 0.5))).clip(
+    lower=0, upper=1
+)
+
+volatility_applied_weights = volatility_target_weights.shift(1)
+volatility_strategy_returns = (
+    volatility_applied_weights * spy_weights["Simple_Return"]
+)
+
 evaluation_returns = pd.DataFrame({
     "Simple_Return": spy_weights["Simple_Return"],
     "Strategy_Return": slider_strategy_returns,
+    "Volatility_Only_Return" : volatility_strategy_returns
 }).dropna()
 
 average_spy_weight = slider_applied_weights.loc[evaluation_returns.index].mean()
@@ -81,6 +91,7 @@ portfolio_labels = {
     "Simple_Return": "SPY Buy and Hold",
     "Strategy_Return": "Regime-Based Strategy",
     "Constant_Weight_Return": "Constant SPY Allocation",
+    "Volatility_Only_Return": "Volatility Target (10%)",
 }
 
 running_peaks = equity_curves.cummax().clip(lower=1.0)
