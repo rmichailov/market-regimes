@@ -27,10 +27,30 @@ spy_weights = pd.read_csv(
     "spy_weights.csv", index_col="Date", parse_dates=["Date"]
 )
 
+risk_aversion = st.slider("Risk aversion", min_value=1, max_value=100, value=30)
+slider_target_weights = (
+    spy_weights["Expected_SPY_Return"]
+    / (risk_aversion * spy_weights["Expected_SPY_Variance"])
+).clip(lower=0, upper=1)
+slider_applied_weights = slider_target_weights.shift(1)
+slider_strategy_returns = slider_applied_weights * spy_weights["Simple_Return"]
+
+evaluation_returns = pd.DataFrame({
+    "Simple_Return": spy_weights["Simple_Return"],
+    "Strategy_Return": slider_strategy_returns,
+}).dropna()
+
+average_spy_weight = slider_applied_weights.loc[evaluation_returns.index].mean()
+
+evaluation_returns["Constant_Weight_Return"] = (
+    evaluation_returns["Simple_Return"] * average_spy_weight
+)
+equity_curves = (1 + evaluation_returns).cumprod()
+
 st.subheader("Latest Signal")
 
 signal_date = spy_weights.index.max()
-target_spy_weight = spy_weights.loc[signal_date, "Target_SPY_Weight"]
+target_spy_weight = slider_target_weights.loc[signal_date]
 target_cash_weight = 1 - target_spy_weight
 
 spy_card, cash_card = st.columns(2)
@@ -63,7 +83,17 @@ portfolio_labels = {
     "Constant_Weight_Return": "Constant SPY Allocation",
 }
 
-performance_metrics = pd.read_csv("performance_metrics.csv")
+running_peaks = equity_curves.cummax().clip(lower=1.0)
+drawdowns = equity_curves / running_peaks - 1
+
+performance_metrics = pd.DataFrame({
+    "Total_Return": equity_curves.iloc[-1] - 1,
+    "Max_Drawdown": drawdowns.min(),
+    "Annualized_Sharpe": (
+        evaluation_returns.mean() / evaluation_returns.std() * (252 ** 0.5)
+    ),
+}).rename_axis("Portfolio").reset_index()
+
 performance_metrics["Portfolio"] = performance_metrics["Portfolio"].replace(
     portfolio_labels
 )
@@ -91,9 +121,6 @@ st.caption(
 
 st.subheader("Portfolio Growth")
 # Use trading dates as the index for the chart's x-axis.
-equity_curves = pd.read_csv(
-    "equity_curves.csv", index_col="Date", parse_dates=["Date"]
-)
 chart_curves = equity_curves.rename(columns=portfolio_labels)
 
 # Compare how $1 invested at the start of the backtest grew in each portfolio.
@@ -107,7 +134,7 @@ st.subheader("Strategy Allocation to SPY")
 
 # Plot the weight used to calculate each day's strategy return as a percentage.
 st.line_chart(
-    spy_weights["Applied_SPY_Weight"] * 100,
+    slider_target_weights.shift(1) * 100,
     x_label="Trading Date",
     y_label="SPY Allocation (%)"
 )
