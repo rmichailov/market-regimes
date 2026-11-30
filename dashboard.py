@@ -4,6 +4,24 @@ import streamlit as st
 
 st.title("Portfolio Dashboard")
 
+spy_weights = pd.read_csv(
+    "spy_weights.csv", index_col="Date", parse_dates=["Date"]
+)
+
+st.subheader("Latest Signal")
+
+signal_date = spy_weights.index.max()
+target_spy_weight = spy_weights.loc[signal_date, "Target_SPY_Weight"]
+target_cash_weight = 1 - target_spy_weight
+
+spy_card, cash_card = st.columns(2)
+spy_card.metric("Next-session SPY target", f"{target_spy_weight:.2%}")
+cash_card.metric("Next-session cash target", f"{target_cash_weight:.2%}")
+
+st.caption(f"Based on data through {signal_date:%B %d, %Y}.")
+
+
+
 st.subheader("Backtest Performance")
 # Use the same portfolio names in the metrics table and growth chart.
 portfolio_labels = {
@@ -43,9 +61,6 @@ st.line_chart(
 )
 
 st.subheader("Strategy Allocation to SPY")
-spy_weights = pd.read_csv(
-    "spy_weights.csv", index_col="Date", parse_dates=["Date"]
-)
 
 # Plot the weight used to calculate each day's strategy return as a percentage.
 st.line_chart(
