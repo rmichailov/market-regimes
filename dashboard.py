@@ -148,14 +148,18 @@ display_metrics["Annualized_Volatility"] = (
 
 st.dataframe(display_metrics)
 st.caption(
-    "**SPY Buy and Hold** — Invests 100% in SPY and holds it throughout the backtest."
+    "**SPY Buy and Hold**: Invests 100% in SPY and holds it throughout the backtest."
 )
 st.caption(
-    "**Regime-Based Strategy** — Adjusts its SPY weight each session using the "
+    "**Regime-Based Strategy**: Adjusts its SPY weight each session using the "
     "model's forecast for that session. The rest stays in cash."
 )
 st.caption(
-    "**Constant SPY Allocation** — Rebalances daily to a fixed SPY weight equal "
+    "**Volatility Target (10%)**: Aims for 10% annual volatility by holding "
+    "less SPY and more cash when SPY becomes more volatile."
+)
+st.caption(
+    "**Constant SPY Allocation**: Rebalances daily to a fixed SPY weight equal "
     "to the regime-based strategy's average SPY exposure over the full backtest. "
     "The rest stays in cash. This is a retrospective benchmark."
 )
